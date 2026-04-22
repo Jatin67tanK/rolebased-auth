@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Security RBAC — Mentor Guide</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: #1e2d47;
+    --green: #00ff88;
+    --blue: #4d9fff;
+    --orange: #ff8c42;
+    --red: #ff4d6d;
+    --yellow: #ffd166;
+    --purple: #c084fc;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #0a0e1a 0%, #0f1f3d 50%, #0a0e1a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 3rem 2rem 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0,255,136,0.08), transparent);
+    pointer-events: none;
+  }
+  .header-badge {
+    display: inline-block;
+    background: rgba(0,255,136,0.1);
+    border: 1px solid rgba(0,255,136,0.3);
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    margin-bottom: 1rem;
+    letter-spacing: 0.1em;
+  }
+  header h1 {
+    font-size: clamp(1.8rem, 4vw, 3.2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 0.75rem;
+  }
+  header h1 span { color: var(--green); }
+  header p {
+    color: var(--muted);
+    font-size: 1rem;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* NAV TABS */
+  .tabs {
+    display: flex;
+    gap: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    scrollbar-width: none;
+  }
+  .tab-btn {
+    flex-shrink: 0;
+    padding: 1rem 1.5rem;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--surface2); }
+  .tab-btn.active { color: var(--green); border-bottom-color: var(--green); }
+
+  /* CONTENT */
+  .content { display: none; padding: 2rem; max-width: 1100px; margin: 0 auto; }
+  .content.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin-bottom: 0.4rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .section-title .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+  .section-desc { color: var(--muted); margin-bottom: 2rem; font-size: 0.95rem; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--yellow);
+  }
+  .card-title .icon { font-size: 1.1rem; }
+
+  /* CODE BLOCKS */
+  pre {
+    background: #050810;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    line-height: 1.7;
+    margin: 1rem 0;
+    position: relative;
+  }
+  pre .comment  { color: #4a6080; }
+  pre .keyword  { color: #c084fc; }
+  pre .anno     { color: var(--yellow); }
+  pre .string   { color: var(--green); }
+  pre .type     { color: var(--blue); }
+  pre .method   { color: #60cdff; }
+  pre .num      { color: var(--orange); }
+
+  /* COPY BUTTON */
+  .code-wrap { position: relative; }
+  .copy-btn {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.2s;
+    z-index: 10;
+  }
+  .copy-btn:hover { color: var(--green); border-color: var(--green); }
+  .copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+  /* FLOW DIAGRAM */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    margin: 1.5rem 0;
+  }
+  .flow-step {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    font-size: 0.8rem;
+    font-family: var(--mono);
+    text-align: center;
+    min-width: 120px;
+    flex-shrink: 0;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .flow-step:hover { border-color: var(--green); transform: translateY(-2px); }
+  .flow-step .step-label { color: var(--muted); font-size: 0.65rem; margin-bottom: 0.2rem; }
+  .flow-step .step-name { font-weight: 600; }
+  .flow-arrow {
+    color: var(--muted);
+    font-size: 1.2rem;
+    padding: 0 0.4rem;
+    flex-shrink: 0;
+  }
+  .flow-step.highlight { border-color: var(--green); background: rgba(0,255,136,0.06); }
+  .flow-step.highlight .step-name { color: var(--green); }
+
+  /* ROLE TABLE */
+  .role-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .role-card {
+    border-radius: 10px;
+    padding: 1.25rem;
+    border: 1px solid;
+  }
+  .role-card.user   { background: rgba(77,159,255,0.06);  border-color: rgba(77,159,255,0.3); }
+  .role-card.mod    { background: rgba(255,209,102,0.06); border-color: rgba(255,209,102,0.3); }
+  .role-card.admin  { background: rgba(255,77,109,0.06);  border-color: rgba(255,77,109,0.3); }
+  .role-name { font-weight: 800; font-size: 1.1rem; margin-bottom: 0.5rem; }
+  .role-card.user  .role-name { color: var(--blue); }
+  .role-card.mod   .role-name { color: var(--yellow); }
+  .role-card.admin .role-name { color: var(--red); }
+  .role-perms { list-style: none; font-size: 0.85rem; color: var(--muted); }
+  .role-perms li::before { content: '✓ '; color: var(--green); font-weight: 700; }
+  .role-perms li { padding: 0.2rem 0; }
+
+  /* ENDPOINT TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 1rem 0; }
+  th {
+    background: var(--surface2);
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  td { padding: 0.7rem 1rem; border-bottom: 1px solid rgba(30,45,71,0.5); font-family: var(--mono); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .badge {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+  .badge.get    { background: rgba(77,159,255,0.15);  color: var(--blue); }
+  .badge.post   { background: rgba(0,255,136,0.12);   color: var(--green); }
+  .badge.delete { background: rgba(255,77,109,0.15);  color: var(--red); }
+  .badge.open   { background: rgba(0,255,136,0.12);   color: var(--green); }
+  .badge.user   { background: rgba(77,159,255,0.15);  color: var(--blue); }
+  .badge.mod    { background: rgba(255,209,102,0.12); color: var(--yellow); }
+  .badge.admin  { background: rgba(255,77,109,0.15);  color: var(--red); }
+  .badge.any    { background: rgba(192,132,252,0.15); color: var(--purple); }
+
+  /* CONCEPT PILLS */
+  .concepts { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0; }
+  .concept {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.78rem;
+    font-family: var(--mono);
+    color: var(--text);
+    cursor: default;
+    transition: border-color 0.2s;
+  }
+  .concept:hover { border-color: var(--green); }
+  .concept .k { color: var(--purple); }
+
+  /* ALERT BOXES */
+  .alert {
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+    font-size: 0.88rem;
+    display: flex;
+    gap: 0.75rem;
+    border-left: 3px solid;
+  }
+  .alert.tip    { background: rgba(0,255,136,0.06);  border-color: var(--green); }
+  .alert.warn   { background: rgba(255,209,102,0.06); border-color: var(--yellow); }
+  .alert.danger { background: rgba(255,77,109,0.06);  border-color: var(--red); }
+  .alert-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 0.1rem; }
+  .alert strong { display: block; margin-bottom: 0.25rem; }
+
+  /* STEPS */
+  .steps { counter-reset: step; }
+  .step {
+    display: flex;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+  }
+  .step::before {
+    counter-increment: step;
+    content: counter(step);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--green);
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 0.85rem;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+  .step-content h4 { font-weight: 700; margin-bottom: 0.3rem; }
+  .step-content p  { color: var(--muted); font-size: 0.9rem; }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.5rem; }
+
+  /* COMPARE TABLE */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border-radius: 10px; overflow: hidden; margin: 1rem 0; }
+  .compare-col { background: var(--surface); padding: 1.25rem; }
+  .compare-col h4 { font-size: 0.85rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem; }
+  .compare-col ul { list-style: none; font-size: 0.83rem; color: var(--muted); }
+  .compare-col ul li { padding: 0.3rem 0; }
+  .old-col ul li::before { content: '✗ '; color: var(--red); }
+  .new-col ul li::before { content: '✓ '; color: var(--green); }
+
+  /* CHECKLIST */
+  .checklist { list-style: none; }
+  .checklist li {
+    padding: 0.55rem 0;
+    border-bottom: 1px solid rgba(30,45,71,0.5);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .check { color: var(--green); font-size: 1rem; flex-shrink: 0; margin-top: 0.1rem; }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .content { padding: 1.25rem; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .compare { grid-template-columns: 1fr; }
+    .flow { flex-direction: column; align-items: flex-start; }
+    .flow-arrow { transform: rotate(90deg); }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-badge">Spring Boot 3.x · Spring Security 6.x · JWT · RBAC</div>
+  <h1>Master <span>Spring Security</span><br>Role-Based Auth</h1>
+  <p>Production-ready guide with all code, concepts, and patterns you need to be company-project confident.</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" onclick="show('architecture')">🏗 Architecture</button>
+  <button class="tab-btn" onclick="show('security-config')">🔐 SecurityConfig</button>
+  <button class="tab-btn" onclick="show('jwt')">🪙 JWT Flow</button>
+  <button class="tab-btn" onclick="show('roles')">🎭 Roles & Auth</button>
+  <button class="tab-btn" onclick="show('endpoints')">🔌 Endpoints</button>
+  <button class="tab-btn" onclick="show('testing')">🧪 Testing</button>
+  <button class="tab-btn" onclick="show('checklist')">✅ Checklist</button>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════ ARCHITECTURE -->
+<div id="architecture" class="content active">
+  <div class="section-title"><span class="dot"></span>Spring Security Filter Chain Architecture</div>
+  <p class="section-desc">Every HTTP request passes through this exact pipeline. Understanding this is the foundation of everything.</p>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🔄</span> Request Pipeline (Official Spring Security Docs)</div>
+    <div class="flow">
+      <div class="flow-step"><div class="step-label">HTTP</div><div class="step-name">Request</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step highlight"><div class="step-label">Custom</div><div class="step-name">JwtAuthFilter</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="step-label">Spring</div><div class="step-name">SecurityContext</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="step-label">Spring</div><div class="step-name">AuthorizationFilter</div></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="step-label">Your</div><div class="step-name">Controller</div></div>
+    </div>
+    <p style="font-size:0.85rem;color:var(--muted)">Our <code style="color:var(--green)">JwtAuthenticationFilter</code> runs <strong>before</strong> <code>UsernamePasswordAuthenticationFilter</code> — it validates the JWT and populates the SecurityContext, so Spring Security knows who the user is for all subsequent checks.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🧩</span> Core Components — What Each Class Does</div>
+    <table>
+      <thead><tr><th>Class</th><th>Purpose</th><th>Your Implementation</th></tr></thead>
+      <tbody>
+        <tr><td><span style="color:var(--blue)">UserDetails</span></td><td>Contract Spring Security uses to know about a user</td><td><code style="color:var(--green)">UserDetailsImpl</code></td></tr>
+        <tr><td><span style="color:var(--blue)">UserDetailsService</span></td><td>Loads user by username from DB</td><td><code style="color:var(--green)">UserDetailsServiceImpl</code></td></tr>
+        <tr><td><span style="color:var(--blue)">GrantedAuthority</span></td><td>Represents a role/permission (e.g., ROLE_ADMIN)</td><td><code style="color:var(--green)">SimpleGrantedAuthority</code></td></tr>
+        <tr><td><span style="color:var(--blue)">AuthenticationProvider</span></td><td>Loads user + validates password</td><td><code style="color:var(--green)">DaoAuthenticationProvider</code></td></tr>
+        <tr><td><span style="color:var(--blue)">AuthenticationManager</span></td><td>Orchestrates the authentication process</td><td><code style="color:var(--green)">ProviderManager (auto)</code></td></tr>
+        <tr><td><span style="color:var(--blue)">SecurityFilterChain</span></td><td>Defines URL security rules</td><td><code style="color:var(--green)">SecurityConfig</code></td></tr>
+        <tr><td><span style="color:var(--blue)">OncePerRequestFilter</span></td><td>Base for our JWT filter — runs once per request</td><td><code style="color:var(--green)">JwtAuthenticationFilter</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">📁</span> Project File Structure</div>
+    <div class="code-wrap">
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      <pre>src/main/java/com/mentor/security/
+├── <span class="type">SecurityApplication.java</span>          <span class="comment">← Main class</span>
+│
+├── config/
+│   ├── <span class="anno">SecurityConfig.java</span>             <span class="comment">← THE main security config (start here)</span>
+│   ├── <span class="type">GlobalExceptionHandler.java</span>     <span class="comment">← Clean 401/403 JSON responses</span>
+│   └── <span class="type">DataInitializer.java</span>            <span class="comment">← Seeds test users on startup</span>
+│
+├── filter/
+│   └── <span class="anno">JwtAuthenticationFilter.java</span>    <span class="comment">← Runs on every request, validates JWT</span>
+│
+├── service/
+│   ├── <span class="anno">UserDetailsImpl.java</span>            <span class="comment">← User ↔ Spring Security bridge</span>
+│   ├── <span class="anno">UserDetailsServiceImpl.java</span>     <span class="comment">← Loads user from DB by username</span>
+│   ├── <span class="anno">JwtService.java</span>                 <span class="comment">← Generate + validate JWT tokens</span>
+│   └── <span class="anno">AuthService.java</span>                <span class="comment">← Register / Login logic</span>
+│
+├── controller/
+│   ├── <span class="type">AuthController.java</span>             <span class="comment">← /api/auth/register + /api/auth/login</span>
+│   └── <span class="anno">UserController.java</span>             <span class="comment">← Role-protected endpoints + @PreAuthorize</span>
+│
+├── entity/
+│   └── <span class="type">User.java</span>                       <span class="comment">← JPA entity with roles set</span>
+│
+├── enums/
+│   └── <span class="type">Role.java</span>                       <span class="comment">← USER, MODERATOR, ADMIN</span>
+│
+├── dto/
+│   ├── <span class="type">LoginRequest.java</span>
+│   ├── <span class="type">RegisterRequest.java</span>
+│   └── <span class="type">AuthResponse.java</span>
+│
+└── repository/
+    └── <span class="type">UserRepository.java</span></pre>
+    </div>
+  </div>
+
+  <div class="alert tip">
+    <div class="alert-icon">💡</div>
+    <div><strong>Key insight from official docs</strong> The <code>SecurityFilterChain</code> bean completely replaces the old <code>WebSecurityConfigurerAdapter</code> (removed in Spring Security 6). Always define security as beans, not by extending classes.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ SECURITY CONFIG -->
+<div id="security-config" class="content">
+  <div class="section-title"><span class="dot"></span>SecurityConfig — The Heart</div>
+  <p class="section-desc">The most important file. Every Spring Security 6 project starts here.</p>
+
+  <div class="compare">
+    <div class="compare-col old-col">
+      <h4 style="color:var(--red)">❌ Spring Security 5 (OLD — DON'T USE)</h4>
+      <ul>
+        <li>Extends WebSecurityConfigurerAdapter</li>
+        <li>Override configure(HttpSecurity)</li>
+        <li>@EnableGlobalMethodSecurity</li>
+        <li>authorizeRequests() (deprecated)</li>
+        <li>WebSecurityConfigurerAdapter removed in 6.x</li>
+      </ul>
+    </div>
+    <div class="compare-col new-col">
+      <h4 style="color:var(--green)">✅ Spring Security 6 (CORRECT)</h4>
+      <ul>
+        <li>@Bean SecurityFilterChain (no extends)</li>
+        <li>Lambda DSL with HttpSecurity</li>
+        <li>@EnableMethodSecurity</li>
+        <li>authorizeHttpRequests() (new)</li>
+        <li>Full component-based, testable</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">⚙️</span> SecurityConfig.java — Full Annotated Code</div>
+    <div class="code-wrap">
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      <pre><span class="anno">@Configuration</span>
+<span class="anno">@EnableWebSecurity</span>
+<span class="anno">@EnableMethodSecurity</span>   <span class="comment">// enables @PreAuthorize, @PostAuthorize at method level</span>
+<span class="anno">@RequiredArgsConstructor</span>
+<span class="keyword">public class</span> <span class="type">SecurityConfig</span> {
+
+    <span class="keyword">private final</span> <span class="type">JwtAuthenticationFilter</span> jwtAuthFilter;
+    <span class="keyword">private final</span> <span class="type">UserDetailsServiceImpl</span>  userDetailsService;
+
+    <span class="comment">// ─── 1. SECURITY FILTER CHAIN ───────────────────────────</span>
+    <span class="anno">@Bean</span>
+    <span class="keyword">public</span> <span class="type">SecurityFilterChain</span> <span class="method">securityFilterChain</span>(<span class="type">HttpSecurity</span> http) <span class="keyword">throws</span> Exception {
+        http
+            .csrf(<span class="type">AbstractHttpConfigurer</span>::disable)   <span class="comment">// REST APIs use JWT not sessions</span>
+
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(<span class="string">"/api/auth/**"</span>).permitAll()           <span class="comment">// PUBLIC</span>
+                .requestMatchers(<span class="string">"/api/admin/**"</span>).hasRole(<span class="string">"ADMIN"</span>)      <span class="comment">// ADMIN only</span>
+                .requestMatchers(<span class="string">"/api/mod/**"</span>).hasAnyRole(<span class="string">"ADMIN"</span>, <span class="string">"MODERATOR"</span>)
+                .anyRequest().authenticated()                        <span class="comment">// all others need auth</span>
+            )
+
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(<span class="type">SessionCreationPolicy</span>.STATELESS)  <span class="comment">// no HttpSession</span>
+            )
+
+            .authenticationProvider(<span class="method">authenticationProvider</span>())
+
+            .addFilterBefore(jwtAuthFilter,
+                <span class="type">UsernamePasswordAuthenticationFilter</span>.class);  <span class="comment">// our filter runs first</span>
+
+        <span class="keyword">return</span> http.build();
+    }
+
+    <span class="comment">// ─── 2. AUTHENTICATION PROVIDER ─────────────────────────</span>
+    <span class="anno">@Bean</span>
+    <span class="keyword">public</span> <span class="type">AuthenticationProvider</span> <span class="method">authenticationProvider</span>() {
+        <span class="type">DaoAuthenticationProvider</span> provider = <span class="keyword">new</span> <span class="type">DaoAuthenticationProvider</span>();
+        provider.setUserDetailsService(userDetailsService);  <span class="comment">// where to load users</span>
+        provider.setPasswordEncoder(<span class="method">passwordEncoder</span>());       <span class="comment">// how to verify passwords</span>
+        <span class="keyword">return</span> provider;
+    }
+
+    <span class="comment">// ─── 3. AUTHENTICATION MANAGER ──────────────────────────</span>
+    <span class="anno">@Bean</span>
+    <span class="keyword">public</span> <span class="type">AuthenticationManager</span> <span class="method">authenticationManager</span>(
+            <span class="type">AuthenticationConfiguration</span> config) <span class="keyword">throws</span> Exception {
+        <span class="keyword">return</span> config.getAuthenticationManager();
+    }
+
+    <span class="comment">// ─── 4. PASSWORD ENCODER ────────────────────────────────</span>
+    <span class="anno">@Bean</span>
+    <span class="keyword">public</span> <span class="type">PasswordEncoder</span> <span class="method">passwordEncoder</span>() {
+        <span class="keyword">return new</span> <span class="type">BCryptPasswordEncoder</span>();  <span class="comment">// strength=10, industry standard</span>
+    }
+}</pre>
+    </div>
+  </div>
+
+  <div class="alert warn">
+    <div class="alert-icon">⚠️</div>
+    <div><strong>ROLE_ prefix rule (from official docs)</strong> <code>hasRole("ADMIN")</code> looks for authority <code>ROLE_ADMIN</code>. <code>hasAuthority("ADMIN")</code> looks for exactly <code>ADMIN</code>. In <code>UserDetailsImpl</code> we add <code>"ROLE_" + role.name()</code> — so <code>hasRole()</code> works everywhere.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ JWT FLOW -->
+<div id="jwt" class="content">
+  <div class="section-title"><span class="dot"></span>JWT Authentication Flow</div>
+  <p class="section-desc">How a request goes from "who are you?" to "access granted" — step by step.</p>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🔑</span> Login Flow</div>
+    <div class="steps">
+      <div class="step"><div class="step-content"><h4>POST /api/auth/login → AuthController</h4><p>Client sends username + password in JSON body.</p></div></div>
+      <div class="step"><div class="step-content"><h4>AuthService calls authenticationManager.authenticate()</h4><p>This one line triggers the entire Spring Security auth pipeline: loads user from DB, checks BCrypt hash.</p></div></div>
+      <div class="step"><div class="step-content"><h4>DaoAuthenticationProvider → UserDetailsServiceImpl</h4><p>Calls <code>loadUserByUsername()</code> → queries your DB → returns <code>UserDetailsImpl</code>.</p></div></div>
+      <div class="step"><div class="step-content"><h4>JwtService.generateToken() → signed JWT returned</h4><p>JWT contains: subject (username), issued-at, expiration, roles claim. Signed with HS256 secret key.</p></div></div>
+      <div class="step"><div class="step-content"><h4>Client stores JWT, sends on every request</h4><p>Header: <code>Authorization: Bearer &lt;token&gt;</code></p></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🛡️</span> Per-Request Authorization Flow</div>
+    <div class="steps">
+      <div class="step"><div class="step-content"><h4>JwtAuthenticationFilter intercepts request</h4><p>Reads <code>Authorization</code> header, extracts JWT string.</p></div></div>
+      <div class="step"><div class="step-content"><h4>jwtService.extractUsername(jwt)</h4><p>Parses and verifies the JWT signature. Extracts username from subject claim.</p></div></div>
+      <div class="step"><div class="step-content"><h4>userDetailsService.loadUserByUsername(username)</h4><p>Loads fresh user + roles from DB. (You can optimize this with caching later.)</p></div></div>
+      <div class="step"><div class="step-content"><h4>jwtService.validateToken(jwt, userDetails)</h4><p>Checks: username matches + token is not expired.</p></div></div>
+      <div class="step"><div class="step-content"><h4>SecurityContextHolder.getContext().setAuthentication()</h4><p>Sets the <code>UsernamePasswordAuthenticationToken</code> with user's authorities. Spring Security reads this for all <code>@PreAuthorize</code> checks.</p></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🪙</span> JwtService Key Methods</div>
+    <div class="code-wrap">
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      <pre><span class="comment">// Generate token with roles embedded</span>
+<span class="keyword">public</span> <span class="type">String</span> <span class="method">generateToken</span>(<span class="type">UserDetails</span> userDetails) {
+    <span class="type">Map</span>&lt;<span class="type">String</span>, <span class="type">Object</span>&gt; claims = <span class="keyword">new</span> <span class="type">HashMap</span>&lt;&gt;();
+    claims.put(<span class="string">"roles"</span>, userDetails.getAuthorities().stream()
+        .map(<span class="type">GrantedAuthority</span>::getAuthority).toList());
+
+    <span class="keyword">return</span> <span class="type">Jwts</span>.builder()
+        .claims(claims)
+        .subject(userDetails.getUsername())
+        .issuedAt(<span class="keyword">new</span> <span class="type">Date</span>())
+        .expiration(<span class="keyword">new</span> <span class="type">Date</span>(<span class="type">System</span>.currentTimeMillis() + expirationMs))
+        .signWith(getSigningKey())   <span class="comment">// HMAC-SHA256 with secret</span>
+        .compact();
+}
+
+<span class="comment">// Validate: username matches + not expired</span>
+<span class="keyword">public boolean</span> <span class="method">validateToken</span>(<span class="type">String</span> token, <span class="type">UserDetails</span> userDetails) {
+    <span class="keyword">final</span> <span class="type">String</span> username = <span class="method">extractUsername</span>(token);
+    <span class="keyword">return</span> username.equals(userDetails.getUsername())
+        && !<span class="method">isTokenExpired</span>(token);
+}</pre>
+    </div>
+  </div>
+
+  <div class="alert danger">
+    <div class="alert-icon">🚨</div>
+    <div><strong>Production secrets</strong> Never hardcode the JWT secret in application.yml! Use environment variables: <code>jwt.secret=${JWT_SECRET}</code> and inject via your deployment config or secrets manager (AWS Secrets Manager, Vault, etc.)</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ ROLES -->
+<div id="roles" class="content">
+  <div class="section-title"><span class="dot"></span>Roles, Authorities &amp; @PreAuthorize</div>
+  <p class="section-desc">The full toolkit for protecting your endpoints with fine-grained access control.</p>
+
+  <div class="role-grid">
+    <div class="role-card user">
+      <div class="role-name">👤 USER</div>
+      <ul class="role-perms">
+        <li>View own profile</li>
+        <li>Access user dashboard</li>
+        <li>Read own data</li>
+      </ul>
+    </div>
+    <div class="role-card mod">
+      <div class="role-name">🛡 MODERATOR</div>
+      <ul class="role-perms">
+        <li>Everything USER can do</li>
+        <li>View moderation reports</li>
+        <li>Delete content</li>
+      </ul>
+    </div>
+    <div class="role-card admin">
+      <div class="role-name">👑 ADMIN</div>
+      <ul class="role-perms">
+        <li>Everything MODERATOR can do</li>
+        <li>List all users</li>
+        <li>Delete any user</li>
+        <li>Access any user's data</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🎯</span> @PreAuthorize — All Patterns You Need</div>
+    <div class="code-wrap">
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      <pre><span class="comment">// ── Basic role checks ────────────────────────────────────</span>
+<span class="anno">@PreAuthorize</span>(<span class="string">"hasRole('ADMIN')"</span>)            <span class="comment">// only ADMIN</span>
+<span class="anno">@PreAuthorize</span>(<span class="string">"hasAnyRole('ADMIN','MODERATOR')"</span>) <span class="comment">// ADMIN or MODERATOR</span>
+<span class="anno">@PreAuthorize</span>(<span class="string">"isAuthenticated()"</span>)           <span class="comment">// any logged-in user</span>
+
+<span class="comment">// ── Authority (exact string, no ROLE_ magic) ─────────────</span>
+<span class="anno">@PreAuthorize</span>(<span class="string">"hasAuthority('ROLE_ADMIN')"</span>)   <span class="comment">// same as hasRole('ADMIN')</span>
+
+<span class="comment">// ── Ownership check (SpEL accesses method args) ──────────</span>
+<span class="anno">@PreAuthorize</span>(<span class="string">"hasRole('ADMIN') or #username == authentication.name"</span>)
+<span class="keyword">public</span> ResponseEntity&lt;?&gt; <span class="method">getUserData</span>(<span class="anno">@PathVariable</span> <span class="type">String</span> username) { ... }
+
+<span class="comment">// ── Check after execution (e.g. returned object belongs to user) ──</span>
+<span class="anno">@PostAuthorize</span>(<span class="string">"returnObject.body.username == authentication.name"</span>)
+
+<span class="comment">// ── In service layer (business logic protection) ─────────</span>
+<span class="anno">@Service</span>
+<span class="keyword">public class</span> <span class="type">OrderService</span> {
+    <span class="anno">@PreAuthorize</span>(<span class="string">"hasRole('ADMIN') or #userId == authentication.principal.id"</span>)
+    <span class="keyword">public</span> <span class="type">Order</span> <span class="method">getOrder</span>(<span class="type">Long</span> orderId, <span class="type">Long</span> userId) { ... }
+}</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🔗</span> UserDetailsImpl — Role Mapping (Critical Code)</div>
+    <div class="code-wrap">
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      <pre><span class="comment">// This is the KEY method — maps your Role enum to Spring Security authorities</span>
+<span class="anno">@Override</span>
+<span class="keyword">public</span> <span class="type">Collection</span>&lt;? <span class="keyword">extends</span> <span class="type">GrantedAuthority</span>&gt; <span class="method">getAuthorities</span>() {
+    <span class="keyword">return</span> user.getRoles().stream()
+        .map(role -> <span class="keyword">new</span> <span class="type">SimpleGrantedAuthority</span>(<span class="string">"ROLE_"</span> + role.name()))
+        .collect(<span class="type">Collectors</span>.toSet());
+}
+
+<span class="comment">// RESULT: Role.ADMIN → SimpleGrantedAuthority("ROLE_ADMIN")</span>
+<span class="comment">//   → hasRole("ADMIN")     ✓ works (Spring adds ROLE_ prefix automatically)</span>
+<span class="comment">//   → hasAuthority("ROLE_ADMIN") ✓ works (exact match)</span></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🔒</span> Get Current User in Controller</div>
+    <div class="code-wrap">
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      <pre><span class="comment">// Method 1: @AuthenticationPrincipal (cleanest, type-safe)</span>
+<span class="anno">@GetMapping</span>(<span class="string">"/profile"</span>)
+<span class="keyword">public</span> ResponseEntity&lt;?&gt; <span class="method">getProfile</span>(
+        <span class="anno">@AuthenticationPrincipal</span> <span class="type">UserDetailsImpl</span> currentUser) {
+    <span class="keyword">return</span> <span class="type">ResponseEntity</span>.ok(currentUser.getUsername());
+}
+
+<span class="comment">// Method 2: SecurityContextHolder (manual — use when @AuthenticationPrincipal unavailable)</span>
+<span class="type">Authentication</span> auth = <span class="type">SecurityContextHolder</span>.getContext().getAuthentication();
+<span class="type">UserDetailsImpl</span> user = (<span class="type">UserDetailsImpl</span>) auth.getPrincipal();
+
+<span class="comment">// Method 3: SecurityContext via injection (useful in Service layer)</span>
+<span class="anno">@Autowired</span> <span class="type">SecurityContext</span> securityContext; <span class="comment">// Spring manages this</span></pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ ENDPOINTS -->
+<div id="endpoints" class="content">
+  <div class="section-title"><span class="dot"></span>API Endpoints Reference</div>
+  <p class="section-desc">All endpoints in this project, their access levels, and sample cURL commands.</p>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🗺️</span> Endpoint Map</div>
+    <table>
+      <thead><tr><th>Method</th><th>URL</th><th>Access</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge post">POST</span></td><td><code>/api/auth/register</code></td><td><span class="badge open">PUBLIC</span></td><td>Register new user</td></tr>
+        <tr><td><span class="badge post">POST</span></td><td><code>/api/auth/login</code></td><td><span class="badge open">PUBLIC</span></td><td>Login → get JWT</td></tr>
+        <tr><td><span class="badge get">GET</span></td><td><code>/api/profile</code></td><td><span class="badge any">AUTHENTICATED</span></td><td>Current user info</td></tr>
+        <tr><td><span class="badge get">GET</span></td><td><code>/api/user/dashboard</code></td><td><span class="badge user">USER</span></td><td>User dashboard</td></tr>
+        <tr><td><span class="badge get">GET</span></td><td><code>/api/mod/reports</code></td><td><span class="badge mod">MOD+</span></td><td>Moderation reports</td></tr>
+        <tr><td><span class="badge delete">DELETE</span></td><td><code>/api/mod/content/{id}</code></td><td><span class="badge mod">MOD+</span></td><td>Delete content</td></tr>
+        <tr><td><span class="badge get">GET</span></td><td><code>/api/admin/users</code></td><td><span class="badge admin">ADMIN</span></td><td>List all users</td></tr>
+        <tr><td><span class="badge delete">DELETE</span></td><td><code>/api/admin/users/{id}</code></td><td><span class="badge admin">ADMIN</span></td><td>Delete a user</td></tr>
+        <tr><td><span class="badge get">GET</span></td><td><code>/api/users/{username}/data</code></td><td><span class="badge any">OWNER or ADMIN</span></td><td>Ownership check</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">💻</span> cURL Commands — Test Right Now</div>
+    <div class="code-wrap">
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      <pre><span class="comment"># 1. Register a new user</span>
+curl -X POST http://localhost:8080/api/auth/register \
+  -H <span class="string">"Content-Type: application/json"</span> \
+  -d <span class="string">'{"username":"john","password":"secret123","email":"john@test.com"}'</span>
+
+<span class="comment"># 2. Login and capture token</span>
+TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
+  -H <span class="string">"Content-Type: application/json"</span> \
+  -d <span class="string">'{"username":"admin","password":"password123"}'</span> | jq -r .token)
+
+<span class="comment"># 3. Access profile (any authenticated user)</span>
+curl -H <span class="string">"Authorization: Bearer $TOKEN"</span> http://localhost:8080/api/profile
+
+<span class="comment"># 4. Admin-only endpoint</span>
+curl -H <span class="string">"Authorization: Bearer $TOKEN"</span> http://localhost:8080/api/admin/users
+
+<span class="comment"># 5. Test access denied (login as 'user', try admin route)</span>
+USER_TOKEN=$(curl -s -X POST http://localhost:8080/api/auth/login \
+  -H <span class="string">"Content-Type: application/json"</span> \
+  -d <span class="string">'{"username":"user","password":"password123"}'</span> | jq -r .token)
+
+curl -H <span class="string">"Authorization: Bearer $USER_TOKEN"</span> \
+  http://localhost:8080/api/admin/users
+<span class="comment"># → 403 Forbidden ✓</span>
+
+<span class="comment"># 6. H2 Console (dev only)</span>
+<span class="comment"># http://localhost:8080/h2-console  (JDBC URL: jdbc:h2:mem:rbacdb)</span></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">📋</span> Test Users (seeded on startup)</div>
+    <table>
+      <thead><tr><th>Username</th><th>Password</th><th>Roles</th></tr></thead>
+      <tbody>
+        <tr><td><code>user</code></td><td><code>password123</code></td><td><span class="badge user">USER</span></td></tr>
+        <tr><td><code>mod</code></td><td><code>password123</code></td><td><span class="badge mod">MODERATOR</span></td></tr>
+        <tr><td><code>admin</code></td><td><code>password123</code></td><td><span class="badge admin">ADMIN</span></td></tr>
+        <tr><td><code>superuser</code></td><td><code>password123</code></td><td><span class="badge user">USER</span> <span class="badge mod">MODERATOR</span> <span class="badge admin">ADMIN</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ TESTING -->
+<div id="testing" class="content">
+  <div class="section-title"><span class="dot"></span>Testing Spring Security</div>
+  <p class="section-desc">Integration tests that verify the entire auth pipeline — from HTTP request to authorization check.</p>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🧪</span> Integration Test Pattern</div>
+    <div class="code-wrap">
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      <pre><span class="anno">@SpringBootTest</span>
+<span class="anno">@AutoConfigureMockMvc</span>
+<span class="keyword">class</span> <span class="type">SecurityIntegrationTest</span> {
+
+    <span class="anno">@Autowired</span> <span class="type">MockMvc</span> mockMvc;
+    <span class="anno">@Autowired</span> <span class="type">ObjectMapper</span> objectMapper;
+
+    <span class="comment">// Helper: login and get JWT</span>
+    <span class="keyword">private</span> <span class="type">String</span> <span class="method">loginAndGetToken</span>(<span class="type">String</span> username, <span class="type">String</span> password) <span class="keyword">throws</span> Exception {
+        <span class="type">LoginRequest</span> req = <span class="keyword">new</span> <span class="type">LoginRequest</span>();
+        req.setUsername(username); req.setPassword(password);
+        <span class="type">MvcResult</span> result = mockMvc.perform(post(<span class="string">"/api/auth/login"</span>)
+            .contentType(<span class="type">MediaType</span>.APPLICATION_JSON)
+            .content(objectMapper.writeValueAsString(req)))
+            .andExpect(status().isOk()).andReturn();
+        <span class="keyword">return</span> objectMapper.readTree(result.getResponse()
+            .getContentAsString()).get(<span class="string">"token"</span>).asText();
+    }
+
+    <span class="anno">@Test</span>
+    <span class="keyword">void</span> <span class="method">testNoToken_Returns401</span>() <span class="keyword">throws</span> Exception {
+        mockMvc.perform(get(<span class="string">"/api/profile"</span>))
+            .andExpect(status().isUnauthorized());
+    }
+
+    <span class="anno">@Test</span>
+    <span class="keyword">void</span> <span class="method">testUserCannotAccessAdminRoute_Returns403</span>() <span class="keyword">throws</span> Exception {
+        <span class="type">String</span> token = <span class="method">loginAndGetToken</span>(<span class="string">"user"</span>, <span class="string">"password123"</span>);
+        mockMvc.perform(get(<span class="string">"/api/admin/users"</span>)
+            .header(<span class="string">"Authorization"</span>, <span class="string">"Bearer "</span> + token))
+            .andExpect(status().isForbidden());
+    }
+
+    <span class="anno">@Test</span>
+    <span class="keyword">void</span> <span class="method">testAdminCanAccessAdminRoute_Returns200</span>() <span class="keyword">throws</span> Exception {
+        <span class="type">String</span> token = <span class="method">loginAndGetToken</span>(<span class="string">"admin"</span>, <span class="string">"password123"</span>);
+        mockMvc.perform(get(<span class="string">"/api/admin/users"</span>)
+            .header(<span class="string">"Authorization"</span>, <span class="string">"Bearer "</span> + token))
+            .andExpect(status().isOk());
+    }
+
+    <span class="anno">@Test</span>
+    <span class="keyword">void</span> <span class="method">testOwnershipCheck</span>() <span class="keyword">throws</span> Exception {
+        <span class="type">String</span> token = <span class="method">loginAndGetToken</span>(<span class="string">"user"</span>, <span class="string">"password123"</span>);
+        <span class="comment">// Own data → 200</span>
+        mockMvc.perform(get(<span class="string">"/api/users/user/data"</span>)
+            .header(<span class="string">"Authorization"</span>, <span class="string">"Bearer "</span> + token))
+            .andExpect(status().isOk());
+        <span class="comment">// Other's data → 403</span>
+        mockMvc.perform(get(<span class="string">"/api/users/admin/data"</span>)
+            .header(<span class="string">"Authorization"</span>, <span class="string">"Bearer "</span> + token))
+            .andExpect(status().isForbidden());
+    }
+}</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">⚡</span> Unit Test with @WithMockUser (no JWT needed)</div>
+    <div class="code-wrap">
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      <pre><span class="comment">// Use @WithMockUser when you don't want to go through full JWT login</span>
+<span class="comment">// Great for testing controller logic in isolation</span>
+<span class="anno">@WebMvcTest</span>(<span class="type">UserController</span>.class)
+<span class="keyword">class</span> <span class="type">UserControllerTest</span> {
+
+    <span class="anno">@Autowired</span> <span class="type">MockMvc</span> mockMvc;
+
+    <span class="anno">@Test</span>
+    <span class="anno">@WithMockUser</span>(username = <span class="string">"testuser"</span>, roles = {<span class="string">"ADMIN"</span>})
+    <span class="keyword">void</span> <span class="method">adminCanGetUsers</span>() <span class="keyword">throws</span> Exception {
+        mockMvc.perform(get(<span class="string">"/api/admin/users"</span>))
+               .andExpect(status().isOk());
+    }
+
+    <span class="anno">@Test</span>
+    <span class="anno">@WithMockUser</span>(username = <span class="string">"testuser"</span>, roles = {<span class="string">"USER"</span>})
+    <span class="keyword">void</span> <span class="method">userCannotGetAdminEndpoint</span>() <span class="keyword">throws</span> Exception {
+        mockMvc.perform(get(<span class="string">"/api/admin/users"</span>))
+               .andExpect(status().isForbidden());
+    }
+}</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ CHECKLIST -->
+<div id="checklist" class="content">
+  <div class="section-title"><span class="dot"></span>Production Readiness Checklist</div>
+  <p class="section-desc">Everything you need to verify before shipping Spring Security to production.</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="icon">🔐</span> Security</div>
+      <ul class="checklist">
+        <li><span class="check">✓</span> BCrypt password hashing (never plain text)</li>
+        <li><span class="check">✓</span> JWT secret in env variables / secrets manager</li>
+        <li><span class="check">✓</span> CSRF disabled (REST + JWT = no session)</li>
+        <li><span class="check">✓</span> SessionCreationPolicy.STATELESS</li>
+        <li><span class="check">✓</span> HTTPS only in production (TLS)</li>
+        <li><span class="check">✓</span> JWT expiration set (not too long — 15min–24h)</li>
+        <li><span class="check">✓</span> Refresh token strategy for long-lived sessions</li>
+        <li><span class="check">✓</span> Rate limiting on /api/auth/login</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🗄️</span> Database & Config</div>
+      <ul class="checklist">
+        <li><span class="check">✓</span> Switch H2 to MySQL/PostgreSQL in production</li>
+        <li><span class="check">✓</span> ddl-auto: validate (not create-drop) in prod</li>
+        <li><span class="check">✓</span> Use Flyway/Liquibase for migrations</li>
+        <li><span class="check">✓</span> Remove DataInitializer / H2 console in prod</li>
+        <li><span class="check">✓</span> Roles in separate table (many-to-many)</li>
+        <li><span class="check">✓</span> Index on users.username column</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🧩</span> Code Quality</div>
+      <ul class="checklist">
+        <li><span class="check">✓</span> @PreAuthorize at method level (not just URL rules)</li>
+        <li><span class="check">✓</span> GlobalExceptionHandler for clean 401/403 responses</li>
+        <li><span class="check">✓</span> @AuthenticationPrincipal for current user injection</li>
+        <li><span class="check">✓</span> Input validation with @Valid + @NotBlank</li>
+        <li><span class="check">✓</span> Integration tests for all role combinations</li>
+        <li><span class="check">✓</span> Never log or return passwords/tokens in errors</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📈</span> Next Steps to Master</div>
+      <ul class="checklist">
+        <li><span class="check">→</span> Refresh token rotation (invalidate old tokens)</li>
+        <li><span class="check">→</span> Redis token blacklist (logout support)</li>
+        <li><span class="check">→</span> OAuth2 / Google login (spring-security-oauth2)</li>
+        <li><span class="check">→</span> Method-level @PostFilter for collection results</li>
+        <li><span class="check">→</span> Custom AccessDeniedHandler + AuthenticationEntryPoint</li>
+        <li><span class="check">→</span> Multi-tenant security (tenant-scoped roles)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🏃</span> Quick Start Commands</div>
+    <div class="code-wrap">
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      <pre><span class="comment"># Run the application</span>
+./mvnw spring-boot:run
+
+<span class="comment"># Run all tests</span>
+./mvnw test
+
+<span class="comment"># Run only security tests</span>
+./mvnw test -Dtest=SecurityIntegrationTest
+
+<span class="comment"># Build production JAR</span>
+./mvnw clean package -DskipTests
+java -jar target/spring-security-rbac-1.0.0.jar \
+     --jwt.secret=$JWT_SECRET</pre>
+    </div>
+  </div>
+</div>
+
+<script>
+function show(id) {
+  document.querySelectorAll('.content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function copyCode(btn) {
+  const pre = btn.nextElementSibling;
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    btn.textContent = 'copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+</script>
+</body>
+</html>
